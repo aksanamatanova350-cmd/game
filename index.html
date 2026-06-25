@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🧺 Собери урожай</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: none;
+        }
+
+        body {
+            background: linear-gradient(180deg, #87CEEB 0%, #66BB6A 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: sans-serif;
+            overflow: hidden;
+        }
+
+        .game-wrapper {
+            background: #8D6E63;
+            border-radius: 60px 60px 30px 30px;
+            padding: 16px 14px 24px;
+            max-width: 500px;
+            width: 100%;
+            margin: 10px;
+            box-shadow: 0 20px 0 #5D4037, 0 25px 40px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        /* ---- ВЕРХ: СЧЁТ + СБОРЩИК ---- */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #3E2723;
+            border-radius: 40px;
+            padding: 6px 14px 6px 18px;
+            margin-bottom: 10px;
+        }
+
+        .top-bar .level {
+            font-size: 28px;
+            letter-spacing: 2px;
+            color: #FFD600;
+        }
+
+        .top-bar .collected {
+            font-size: 22px;
+            color: #FFCC80;
+        }
+
+        .top-bar .collected span {
+            font-size: 28px;
+            letter-spacing: 3px;
+        }
+
+        .btn-reset {
+            font-size: 30px;
+            background: #FFB300;
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #F57F17;
+            transition: 0.08s linear;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .btn-reset:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #F57F17;
+        }
+
+        /* ---- ГРЯДКИ (с фруктами) ---- */
+        .garden {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            background: #6D4C41;
+            padding: 16px 10px;
+            border-radius: 40px 40px 20px 20px;
+            border: 4px solid #4E342E;
+            margin-bottom: 10px;
+            min-height: 160px;
+        }
+
+        .plant {
+            background: #A5D6A7;
+            border-radius: 30px 30px 16px 16px;
+            padding: 12px 4px 8px;
+            text-align: center;
+            border: 4px solid #388E3C;
+            cursor: pointer;
+            transition: 0.15s;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .plant .fruit {
+            font-size: 56px;
+            line-height: 1.2;
+            transition: 0.2s;
+        }
+
+        .plant .fruit.golden {
+            filter: drop-shadow(0 0 12px #FFD600);
+            animation: goldenGlow 0.8s infinite alternate;
+        }
+
+        .plant .ground {
+            font-size: 20px;
+            margin-top: 2px;
+            opacity: 0.6;
+        }
+
+        .plant:active {
+            transform: scale(0.92);
+        }
+
+        .plant.highlight {
+            border-color: #FFD600;
+            background: #FFF9C4;
+            box-shadow: 0 0 0 6px #FFD600;
+        }
+
+        .plant.harvested {
+            opacity: 0.3;
+            transform: scale(0.85);
+            pointer-events: none;
+        }
+
+        .plant.wrong {
+            animation: shake 0.4s;
+        }
+
+        /* ---- КОРЗИНКИ (куда собираем) ---- */
+        .baskets {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            background: #A1887F;
+            padding: 14px 10px;
+            border-radius: 40px 40px 20px 20px;
+            border: 4px solid #6D4C41;
+            margin-top: 6px;
+            min-height: 100px;
+        }
+
+        .basket {
+            background: #FFF8E1;
+            border-radius: 30px 30px 16px 16px;
+            padding: 8px 4px;
+            text-align: center;
+            border: 4px solid #8D6E63;
+            cursor: pointer;
+            transition: 0.15s;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .basket .basket-icon {
+            font-size: 40px;
+            line-height: 1;
+        }
+
+        .basket .basket-label {
+            font-size: 28px;
+            margin-top: 2px;
+        }
+
+        .basket:active {
+            transform: scale(0.92);
+        }
+
+        .basket.highlight {
+            border-color: #FFD600;
+            background: #FFF9C4;
+            box-shadow: 0 0 0 6px #FFD600;
+        }
+
+        .basket.full {
+            background: #C8E6C9;
+            border-color: #4CAF50;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .basket.wrong {
+            animation: shake 0.4s;
+        }
+
+        /* ---- АНИМАЦИИ ---- */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-12px); }
+            75% { transform: translateX(12px); }
+        }
+
+        @keyframes goldenGlow {
+            0% { filter: drop-shadow(0 0 8px #FFD600); }
+            100% { filter: drop-shadow(0 0 20px #FF6F00); }
+        }
+
+        @keyframes bounce {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.08); }
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0); opacity: 0; }
+            70% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .pop {
+            animation: pop 0.3s ease-out;
+        }
+
+        /* ---- ПОБЕДНЫЙ ЭКРАН ---- */
+        .win-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            border-radius: 60px 60px 30px 30px;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 10;
+            padding: 20px;
+        }
+
+        .win-overlay.show {
+            display: flex;
+        }
+
+        .win-overlay .big {
+            font-size: 90px;
+            animation: bounce 0.6s infinite alternate;
+        }
+
+        .win-overlay .stars-big {
+            font-size: 48px;
+            letter-spacing: 10px;
+            margin: 6px 0;
+        }
+
+        .win-overlay .sub {
+            font-size: 20px;
+            color: white;
+            background: rgba(0,0,0,0.5);
+            padding: 6px 24px;
+            border-radius: 30px;
+            font-weight: bold;
+        }
+
+        .win-overlay .btn-continue {
+            font-size: 50px;
+            background: #FFB300;
+            border: none;
+            border-radius: 60px;
+            padding: 10px 30px;
+            margin-top: 12px;
+            box-shadow: 0 8px 0 #F57F17;
+            cursor: pointer;
+            transition: 0.08s linear;
+            touch-action: manipulation;
+        }
+
+        .win-overlay .btn-continue:active {
+            transform: translateY(5px);
+            box-shadow: 0 3px 0 #F57F17;
+        }
+
+        /* ---- АДАПТАЦИЯ ---- */
+        @media (max-width: 420px) {
+            .plant .fruit { font-size: 40px; }
+            .basket .basket-icon { font-size: 30px; }
+            .basket .basket-label { font-size: 22px; }
+            .garden { gap: 8px; padding: 10px 6px; min-height: 120px; }
+            .baskets { gap: 8px; padding: 10px 6px; min-height: 70px; }
+            .plant { min-height: 90px; padding: 8px 2px; }
+            .basket { min-height: 60px; padding: 4px 2px; }
+            .win-overlay .big { font-size: 60px; }
+            .win-overlay .btn-continue { font-size: 36px; padding: 6px 20px; }
+            .top-bar .level { font-size: 22px; }
+        }
+
+        @media (max-width: 360px) {
+            .plant .fruit { font-size: 32px; }
+            .basket .basket-icon { font-size: 24px; }
+            .basket .basket-label { font-size: 18px; }
+            .garden { gap: 4px; padding: 6px 4px; }
+            .baskets { gap: 4px; padding: 6px 4px; }
+            .plant { min-height: 70px; padding: 4px 2px; }
+            .basket { min-height: 50px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper" id="gameWrapper">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+    <div class="top-bar">
+        <div class="level" id="levelDisplay">🌱</div>
+        <div class="collected">
+            🧺 <span id="collectedDisplay">⚪⚪⚪</span>
+        </div>
+        <button class="btn-reset" id="btnReset">🔄</button>
+    </div>
+
+    <!-- ГРЯДКИ -->
+    <div class="garden" id="garden"></div>
+
+    <!-- КОРЗИНКИ -->
+    <div class="baskets" id="baskets"></div>
+
+    <!-- ПОБЕДНЫЙ ЭКРАН -->
+    <div class="win-overlay" id="winOverlay">
+        <div class="big">🎉</div>
+        <div class="stars-big" id="winStars">⭐⭐⭐</div>
+        <div class="sub" id="winSub">👏 Урожай собран!</div>
+        <button class="btn-continue" id="btnContinue">➡️</button>
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    //  ИГРА «СОБЕРИ УРОЖАЙ»
+    //  БЕЗ ТЕКСТА — эмодзи + цвета
+    //  БЕСКОНЕЧНАЯ — уровни, прогресс, новые фрукты
+    // ============================================================
+
+    // ---- ВСЕ ФРУКТЫ/ОВОЩИ ----
+    const ALL_CROPS = [
+        { emoji: '🍎', name: 'яблоко' },
+        { emoji: '🍐', name: 'груша' },
+        { emoji: '🍊', name: 'апельсин' },
+        { emoji: '🍋', name: 'лимон' },
+        { emoji: '🍌', name: 'банан' },
+        { emoji: '🍉', name: 'арбуз' },
+        { emoji: '🍇', name: 'виноград' },
+        { emoji: '🍓', name: 'клубника' },
+        { emoji: '🍑', name: 'персик' },
+        { emoji: '🍒', name: 'вишня' },
+        { emoji: '🫐', name: 'черника' },
+        { emoji: '🥝', name: 'киви' },
+        { emoji: '🍅', name: 'помидор' },
+        { emoji: '🥕', name: 'морковь' },
+        { emoji: '🌽', name: 'кукуруза' },
+        { emoji: '🥦', name: 'брокколи' },
+        { emoji: '🥬', name: 'капуста' },
+        { emoji: '🥒', name: 'огурец' },
+        { emoji: '🧅', name: 'лук' },
+        { emoji: '🧄', name: 'чеснок' },
+        { emoji: '🍄', name: 'гриб' },
+        { emoji: '🥑', name: 'авокадо' }
+    ];
+
+    // ---- ЦВЕТА КОРЗИНОК ----
+    const BASKET_COLORS = [
+        { bg: '#EF5350', label: '🔴' },
+        { bg: '#42A5F5', label: '🔵' },
+        { bg: '#66BB6A', label: '🟢' },
+        { bg: '#FFA726', label: '🟠' },
+        { bg: '#AB47BC', label: '🟣' },
+        { bg: '#EC407A', label: '🩷' },
+        { bg: '#FFD600', label: '🟡' },
+        { bg: '#8D6E63', label: '🟤' }
+    ];
+
+    // ---- СОСТОЯНИЕ ----
+    let state = {
+        crops: [],              // 3 выбранных фрукта
+        basketColors: [],       // 3 цвета корзинок
+        correctMapping: {},     // { cropIndex: basketIndex }
+        selectedCrop: null,     // индекс выбранного фрукта
+        harvested: [],          // [true/false] для каждого фрукта
+        level: 0,               // уровень (для счётчика)
+        totalHarvested: 0,      // всего собрано за сессию
+        isAnimating: false,
+        gameOver: false,
+        goldenIndex: -1         // индекс золотого фрукта (бонус)
+    };
+
+    // ---- DOM ----
+    const garden = document.getElementById('garden');
+    const baskets = document.getElementById('baskets');
+    const levelDisplay = document.getElementById('levelDisplay');
+    const collectedDisplay = document.getElementById('collectedDisplay');
+    const winOverlay = document.getElementById('winOverlay');
+    const winStars = document.getElementById('winStars');
+    const winSub = document.getElementById('winSub');
+    const btnContinue = document.getElementById('btnContinue');
+    const btnReset = document.getElementById('btnReset');
+
+    // ---- ВСПОМОГАТЕЛЬНЫЕ ----
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr, count) {
+        const shuffled = shuffleArray([...arr]);
+        return shuffled.slice(0, count);
+    }
+
+    // ---- ИНИЦИАЛИЗАЦИЯ ----
+    function initGame() {
+        // 1. Выбираем 3 случайных фрукта
+        const selectedCrops = pickRandom(ALL_CROPS, 3);
+        state.crops = selectedCrops;
+
+        // 2. Выбираем 3 случайных цвета для корзинок
+        const selectedColors = pickRandom(BASKET_COLORS, 3);
+        state.basketColors = selectedColors;
+
+        // 3. Создаём соответствие (фрукт → корзинка)
+        const indices = [0, 1, 2];
+        const shuffledIndices = shuffleArray([...indices]);
+        state.correctMapping = {};
+        shuffledIndices.forEach((cropIdx, basketIdx) => {
+            state.correctMapping[cropIdx] = basketIdx;
+        });
+
+        // 4. Золотой фрукт (бонусный) — случайный
+        state.goldenIndex = randomInt(0, 2);
+
+        // 5. Сброс
+        state.selectedCrop = null;
+        state.harvested = [false, false, false];
+        state.gameOver = false;
+        state.isAnimating = false;
+        state.level++;
+
+        // 6. Отрисовка
+        renderGarden();
+        renderBaskets();
+        updateUI();
+
+        // 7. Убираем победный экран
+        winOverlay.classList.remove('show');
+
+        // 8. Снимаем подсветку
+        document.querySelectorAll('.plant').forEach(el => el.classList.remove('highlight', 'harvested', 'wrong'));
+        document.querySelectorAll('.basket').forEach(el => el.classList.remove('highlight', 'full', 'wrong'));
+    }
+
+    // ---- ОТРИСОВКА ГРЯДОК ----
+    function renderGarden() {
+        garden.innerHTML = '';
+        state.crops.forEach((crop, idx) => {
+            const plant = document.createElement('div');
+            plant.className = 'plant';
+            plant.dataset.id = idx;
+
+            const fruitSpan = document.createElement('div');
+            fruitSpan.className = 'fruit';
+            fruitSpan.textContent = crop.emoji;
+
+            // Золотой фрукт
+            if (idx === state.goldenIndex && !state.harvested[idx]) {
+                fruitSpan.classList.add('golden');
+            }
+
+            const ground = document.createElement('div');
+            ground.className = 'ground';
+            ground.textContent = '🌿';
+
+            plant.appendChild(fruitSpan);
+            plant.appendChild(ground);
+
+            if (state.harvested[idx]) {
+                plant.classList.add('harvested');
+            }
+
+            plant.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onCropClick(idx);
+            });
+
+            garden.appendChild(plant);
+        });
+    }
+
+    // ---- ОТРИСОВКА КОРЗИНОК ----
+    function renderBaskets() {
+        baskets.innerHTML = '';
+        state.basketColors.forEach((color, idx) => {
+            const basket = document.createElement('div');
+            basket.className = 'basket';
+            basket.dataset.id = idx;
+            basket.style.background = color.bg;
+            basket.style.borderColor = '#4E342E';
+
+            const icon = document.createElement('div');
+            icon.className = 'basket-icon';
+            icon.textContent = '🧺';
+
+            const label = document.createElement('div');
+            label.className = 'basket-label';
+            label.textContent = color.label;
+
+            basket.appendChild(icon);
+            basket.appendChild(label);
+
+            // Проверяем, заполнена ли корзинка
+            const isFull = Object.values(state.correctMapping).includes(idx) && 
+                          state.harvested[Object.keys(state.correctMapping).find(k => state.correctMapping[k] === idx)];
+            if (isFull) {
+                basket.classList.add('full');
+                icon.textContent = '✅';
+            }
+
+            basket.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onBasketClick(idx);
+            });
+
+            baskets.appendChild(basket);
+        });
+    }
+
+    // ---- ОБНОВЛЕНИЕ UI ----
+    function updateUI() {
+        // Уровень
+        const levelEmojis = ['🌱', '🌿', '🌳', '🌸', '🌺', '🌻', '🌾', '🍀'];
+        levelDisplay.textContent = levelEmojis[state.level % levelEmojis.length] + ' ' + (state.level);
+
+        // Собранные
+        const harvestedCount = state.harvested.filter(h => h).length;
+        let dots = '';
+        for (let i = 0; i < 3; i++) {
+            dots += i < harvestedCount ? '🧺' : '⚪';
+        }
+        collectedDisplay.textContent = dots;
+
+        // Обновляем фрукты (золотой блеск)
+        document.querySelectorAll('.plant').forEach((el, idx) => {
+            const fruit = el.querySelector('.fruit');
+            if (fruit) {
+                if (idx === state.goldenIndex && !state.harvested[idx]) {
+                    fruit.classList.add('golden');
+                } else {
+                    fruit.classList.remove('golden');
+                }
+            }
+        });
+    }
+
+    // ---- КЛИК ПО ФРУКТУ ----
+    function onCropClick(index) {
+        if (state.gameOver || state.isAnimating) return;
+        if (state.harvested[index]) {
+            // Уже собран — моргаем
+            const plant = garden.querySelector(`.plant[data-id="${index}"]`);
+            plant.classList.add('highlight');
+            setTimeout(() => plant.classList.remove('highlight'), 300);
+            return;
+        }
+
+        // Снимаем выделение со всех
+        document.querySelectorAll('.plant').forEach(el => el.classList.remove('highlight'));
+
+        // Выделяем выбранный
+        const plant = garden.querySelector(`.plant[data-id="${index}"]`);
+        plant.classList.add('highlight');
+
+        state.selectedCrop = index;
+
+        // Подсвечиваем все корзинки
+        document.querySelectorAll('.basket').forEach(el => el.classList.add('highlight'));
+
+        if (navigator.vibrate) navigator.vibrate(12);
+    }
+
+    // ---- КЛИК ПО КОРЗИНКЕ ----
+    function onBasketClick(basketIndex) {
+        if (state.gameOver || state.isAnimating) return;
+        if (state.selectedCrop === null) {
+            // Не выбран фрукт
+            const basket = baskets.querySelector(`.basket[data-id="${basketIndex}"]`);
+            basket.classList.add('wrong');
+            setTimeout(() => basket.classList.remove('wrong'), 400);
+            if (navigator.vibrate) navigator.vibrate(50);
+            return;
+        }
+
+        const cropIdx = state.selectedCrop;
+        const correctBasketIdx = state.correctMapping[cropIdx];
+
+        const plant = garden.querySelector(`.plant[data-id="${cropIdx}"]`);
+        const basket = baskets.querySelector(`.basket[data-id="${basketIndex}"]`);
+
+        if (basketIndex === correctBasketIdx) {
+            // ✅ ПРАВИЛЬНО!
+            state.isAnimating = true;
+
+            state.harvested[cropIdx] = true;
+            state.totalHarvested++;
+
+            // Визуал
+            plant.classList.remove('highlight');
+            plant.classList.add('harvested');
+
+            // Убираем золотой блеск
+            const fruit = plant.querySelector('.fruit');
+            if (fruit) fruit.classList.remove('golden');
+
+            basket.classList.remove('highlight');
+            basket.classList.add('full');
+            basket.querySelector('.basket-icon').textContent = '✅';
+
+            // Снимаем подсветку со всех
+            document.querySelectorAll('.basket').forEach(el => el.classList.remove('highlight'));
+
+            // Анимация сбора
+            basket.classList.add('pop');
+            setTimeout(() => basket.classList.remove('pop'), 300);
+
+            updateUI();
+            state.selectedCrop = null;
+
+            if (navigator.vibrate) navigator.vibrate([40, 25, 40]);
+
+            // Проверяем, все ли собраны
+            if (state.harvested.every(h => h === true)) {
+                state.gameOver = true;
+                setTimeout(() => {
+                    showWin();
+                }, 500);
+            }
+
+            state.isAnimating = false;
+
+        } else {
+            // ❌ НЕПРАВИЛЬНО!
+            state.isAnimating = true;
+
+            plant.classList.remove('highlight');
+            plant.classList.add('wrong');
+            basket.classList.add('wrong');
+
+            if (navigator.vibrate) navigator.vibrate(100);
+
+            setTimeout(() => {
+                plant.classList.remove('wrong');
+                basket.classList.remove('wrong');
+                basket.classList.remove('highlight');
+                state.selectedCrop = null;
+                state.isAnimating = false;
+            }, 500);
+        }
+    }
+
+    // ---- ПОБЕДНЫЙ ЭКРАН ----
+    function showWin() {
+        const messages = ['🎉 Урожай собран!', '🌟 Отлично!', '👏 Молодец!', '🥳 Супер!', '🎊 Класс!', '💪 Сила!'];
+        const winMessages = ['⭐⭐⭐', '🌟🌟🌟', '🎊🎊🎊', '👏👏👏', '💪💪💪'];
+
+        winStars.textContent = winMessages[randomInt(0, winMessages.length - 1)];
+        winSub.textContent = messages[randomInt(0, messages.length - 1)];
+
+        // Добавляем эмодзи в зависимости от уровня
+        const extra = ['🎈', '🎁', '🧸', '🍭', '🎠'];
+        if (state.level > 3) {
+            winSub.textContent = winSub.textContent + ' ' + extra[randomInt(0, extra.length - 1)];
+        }
+
+        winOverlay.classList.add('show');
+
+        if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 150]);
+    }
+
+    // ---- ПРОДОЛЖИТЬ (новый уровень) ----
+    function continueGame() {
+        initGame();
+        // Сброс визуальных эффектов
+        document.querySelectorAll('.plant').forEach(el => el.style = '');
+        document.querySelectorAll('.basket').forEach(el => el.style = '');
+        winOverlay.classList.remove('show');
+        if (navigator.vibrate) navigator.vibrate(30);
+    }
+
+    // ---- ОБРАБОТЧИКИ ----
+    btnContinue.addEventListener('click', continueGame);
+
+    btnReset.addEventListener('click', () => {
+        state.level = 0;
+        state.totalHarvested = 0;
+        initGame();
+        if (navigator.vibrate) navigator.vibrate(30);
+    });
+
+    // ---- ЗАПУСК ----
+    initGame();
+
+    console.log('🧺 Игра "Собери урожай" загружена!');
+    console.log('Уровень:', state.level);
+    console.log('Фрукты:', state.crops.map(c => c.emoji).join(' '));
+    console.log('Золотой фрукт:', state.goldenIndex);
+</script>
+
+</body>
+</html>
